@@ -57,10 +57,16 @@ export default async function handler(req, res) {
       reason = "xfo=sameorigin";
     }
 
-    // CSP frame-ancestors
-    if (csp.includes("frame-ancestors") && csp.includes("'none'")) {
-      canEmbed = false;
-      reason = "csp=none";
+    // CSP frame-ancestors: a third-party embedder is blocked unless the directive allows everyone
+    // (a bare "*"). 'none', 'self', and explicit allow-lists all block arbitrary embedding.
+    if (canEmbed && csp.includes("frame-ancestors")) {
+      const m = csp.match(/frame-ancestors([^;]*)/);
+      const fa = m ? m[1].trim() : "";
+      const allowAll = /(^|\s)\*(\s|$)/.test(fa); // a standalone "*", not "*.example.com"
+      if (!allowAll) {
+        canEmbed = false;
+        reason = fa.includes("'none'") ? "csp=none" : "csp=frame-ancestors";
+      }
     }
 
     // 5) Response
