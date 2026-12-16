@@ -92,11 +92,11 @@ export async function inspectUrl(url, timeoutMs = 7000) {
       }
     }
 
-    // Confidence: a blocking header is proof at any HTTP status; "allowed"
-    // is only proven by a real 2xx/3xx answer. An error page (403 challenge,
-    // 5xx) without blocking headers proves nothing — consumers keeping state
-    // should not flip a paper back to embeddable on a "low" verdict.
-    const confidence = !canEmbed ? "high" : httpStatus >= 200 && httpStatus < 400 ? "high" : "low";
+    // Confidence: only a real 2xx/3xx answer proves anything, in either
+    // direction. Headers on a 4xx/5xx answer (e.g. a Cloudflare challenge
+    // page sends its own X-Frame-Options) describe THAT page, not the site —
+    // stateful consumers must not act on a "low" verdict either way.
+    const confidence = httpStatus >= 200 && httpStatus < 400 ? "high" : "low";
 
     return {
       success: true,
